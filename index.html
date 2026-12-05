@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="每日10字">
+<title>每日 10 字</title>
+<style>
+:root{--bg:#f4f2fa;--card:#fff;--fg:#201c33;--muted:#66607f;--line:#dcd7ec;--accent:#5b46c2;--on:#fff;--good:#1c7a46;--good-bg:#e3f3e9;--bad:#b3261e;--bad-bg:#fbe9e7}
+@media (prefers-color-scheme:dark){:root{--bg:#121019;--card:#1d1a29;--fg:#ece9f7;--muted:#a49ec0;--line:#332f47;--accent:#a997ff;--on:#16122a;--good:#74d39c;--good-bg:#163323;--bad:#ff9d93;--bad-bg:#3d201d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:1.5rem}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 14px}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+select{width:100%}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{padding:6px 2px}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.word{font-size:1.35rem;font-weight:700;overflow-wrap:anywhere}
+.big{font-size:1.8rem;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:.9rem}
+.opt{width:100%;text-align:left}
+.opt.right{background:var(--good-bg);border-color:var(--good);color:var(--good);font-weight:600}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.opt:disabled{opacity:1}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;font-size:16px}
+#status{min-height:1.4em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><h1>每日 10 字</h1><span class="muted" id="count"></span></div>
+  <select id="day" aria-label="選擇天數"></select>
+  <nav>
+    <button data-tab="words">單字</button>
+    <button data-tab="quiz">測驗</button>
+    <button data-tab="miss" id="missTab">錯題本</button>
+    <button data-tab="backup">備份</button>
+  </nav>
+  <div id="view" class="wrap" style="padding:0"></div>
+  <div class="muted" id="status" role="status"></div>
+</div>
+<script>
+"use strict";
+const DATA = [{"theme": "學校生活", "words": [["semester", "n.", "學期", "The new semester begins in early September."], ["assignment", "n.", "作業；任務", "I finished my history assignment last night."], ["curriculum", "n.", "課程", "The school added coding to its curriculum."], ["scholarship", "n.", "獎學金", "She won a scholarship to study music."], ["lecture", "n.", "講課；演講", "The lecture on space travel was fascinating."], ["laboratory", "n.", "實驗室", "We did the experiment in the chemistry laboratory."], ["graduate", "v.", "畢業", "He will graduate from high school next June."], ["tutor", "n.", "家教", "A tutor helps me with math every Friday."], ["absent", "adj.", "缺席的", "Three students were absent because of the flu."], ["enroll", "v.", "註冊；報名", "You can enroll in the summer course online."]]}, {"theme": "學習方法", "words": [["concentrate", "v.", "專心", "It is hard to concentrate with the TV on."], ["memorize", "v.", "背熟", "Try to memorize five phrases a day."], ["review", "v.", "複習", "Review your notes before the test."], ["comprehend", "v.", "理解", "I could not comprehend the last paragraph."], ["efficient", "adj.", "有效率的", "Making a list is an efficient way to study."], ["summarize", "v.", "摘要", "Please summarize the article in two sentences."], ["strategy", "n.", "策略", "Good test takers have a clear strategy."], ["progress", "n.", "進步", "You have made great progress in English."], ["motivate", "v.", "激勵", "Her success motivates me to work harder."], ["distract", "v.", "使分心", "Phone messages often distract students."]]}, {"theme": "情緒感受", "words": [["anxious", "adj.", "焦慮的", "He felt anxious before the interview."], ["grateful", "adj.", "感激的", "I am grateful for your kind help."], ["frustrated", "adj.", "挫折的", "She got frustrated when the computer froze again."], ["delighted", "adj.", "高興的", "We were delighted to hear the good news."], ["embarrassed", "adj.", "尷尬的", "I was embarrassed when I forgot his name."], ["jealous", "adj.", "嫉妒的", "Do not be jealous of your friend's success."], ["relieved", "adj.", "鬆一口氣的", "Mom was relieved to find her keys."], ["disappointed", "adj.", "失望的", "They were disappointed with the final score."], ["enthusiastic", "adj.", "熱情的", "The new members are enthusiastic about the club."], ["lonely", "adj.", "寂寞的", "He felt lonely after moving to a new city."]]}, {"theme": "個性特質", "words": [["generous", "adj.", "慷慨的", "My uncle is generous with his time."], ["modest", "adj.", "謙虛的", "The winner was modest about her talent."], ["stubborn", "adj.", "固執的", "My little brother is too stubborn to say sorry."], ["reliable", "adj.", "可靠的", "We need a reliable person to keep the money."], ["optimistic", "adj.", "樂觀的", "She stays optimistic even on bad days."], ["curious", "adj.", "好奇的", "Cats are curious about everything."], ["patient", "adj.", "有耐心的", "A good teacher is patient with beginners."], ["selfish", "adj.", "自私的", "It was selfish of him to take the whole cake."], ["ambitious", "adj.", "有抱負的", "The ambitious student wants to become a surgeon."], ["considerate", "adj.", "體貼的", "It is considerate to lower your voice at night."]]}, {"theme": "人際關係", "words": [["friendship", "n.", "友誼", "Their friendship has lasted for ten years."], ["apologize", "v.", "道歉", "You should apologize for being late."], ["cooperate", "v.", "合作", "The two classes cooperated on the project."], ["argument", "n.", "爭論", "We had an argument about who should cook."], ["trust", "v.", "信任", "I trust her to keep my secret."], ["respect", "v.", "尊重", "Please respect other people's opinions."], ["influence", "v.", "影響", "Friends can influence the way we think."], ["encourage", "v.", "鼓勵", "My parents encourage me to try new things."], ["ignore", "v.", "忽視", "Do not ignore the warning signs."], ["forgive", "v.", "原諒", "It took him a while to forgive his sister."]]}, {"theme": "健康", "words": [["nutrition", "n.", "營養", "Good nutrition is important for teenagers."], ["exercise", "n.", "運動", "Daily exercise helps you sleep well."], ["symptom", "n.", "症狀", "A sore throat is a common symptom of a cold."], ["allergy", "n.", "過敏", "He has an allergy to peanuts."], ["recover", "v.", "康復", "She recovered quickly after the operation."], ["prevent", "v.", "預防", "Washing your hands helps prevent disease."], ["fatigue", "n.", "疲勞", "Long hours of study may cause fatigue."], ["diet", "n.", "飲食", "A balanced diet includes plenty of vegetables."], ["medicine", "n.", "藥", "Take the medicine after meals."], ["mental", "adj.", "心理的", "Rest is good for your mental health."]]}, {"theme": "飲食", "words": [["ingredient", "n.", "食材；成分", "Fresh ingredients make the soup taste better."], ["recipe", "n.", "食譜", "I found a simple recipe for banana bread."], ["flavor", "n.", "口味", "Which flavor of ice cream do you like?"], ["appetite", "n.", "食慾", "The hot weather took away my appetite."], ["vegetarian", "n.", "素食者", "My aunt has been a vegetarian for years."], ["beverage", "n.", "飲料", "Hot beverages are served after dinner."], ["delicious", "adj.", "美味的", "The noodles here are delicious."], ["digest", "v.", "消化", "It takes time to digest a heavy meal."], ["frozen", "adj.", "冷凍的", "We keep some frozen dumplings at home."], ["leftover", "n.", "剩菜", "We had last night's leftovers for lunch."]]}, {"theme": "自然環境", "words": [["pollution", "n.", "污染", "Air pollution is a serious problem in big cities."], ["recycle", "v.", "回收", "We recycle paper and glass every week."], ["climate", "n.", "氣候", "The island has a warm and wet climate."], ["resource", "n.", "資源", "Water is a precious natural resource."], ["species", "n.", "物種", "Many species are losing their homes."], ["protect", "v.", "保護", "We must protect the forests."], ["waste", "n.", "廢棄物；浪費", "The factory was fined for dumping waste."], ["drought", "n.", "乾旱", "The drought lasted for several months."], ["habitat", "n.", "棲息地", "The wetland is a habitat for many birds."], ["environment", "n.", "環境", "Plastic bags are harmful to the environment."]]}, {"theme": "天氣與災害", "words": [["forecast", "n.", "預報", "The forecast says it will rain tonight."], ["typhoon", "n.", "颱風", "School was closed because of the typhoon."], ["earthquake", "n.", "地震", "The earthquake damaged several old houses."], ["flood", "n.", "洪水", "Heavy rain caused a flood in the village."], ["temperature", "n.", "溫度", "The temperature dropped sharply last night."], ["humid", "adj.", "潮濕的", "Summers here are hot and humid."], ["evacuate", "v.", "撤離", "Residents were told to evacuate the area."], ["rescue", "v.", "救援", "Firefighters rescued two people from the river."], ["damage", "n.", "損害", "The storm caused great damage to the farms."], ["emergency", "n.", "緊急情況", "Call this number in an emergency."]]}, {"theme": "科技", "words": [["device", "n.", "裝置", "This small device measures your heart rate."], ["digital", "adj.", "數位的", "She prefers digital books to paper ones."], ["artificial", "adj.", "人工的", "Artificial intelligence is changing many jobs."], ["innovation", "n.", "創新", "The company is known for innovation."], ["invent", "v.", "發明", "Who invented the telephone?"], ["software", "n.", "軟體", "You need to update the software."], ["install", "v.", "安裝", "It takes five minutes to install the app."], ["automatic", "adj.", "自動的", "The store has automatic doors."], ["function", "n.", "功能", "This button has more than one function."], ["advanced", "adj.", "先進的", "The hospital uses advanced equipment."]]}, {"theme": "網路與媒體", "words": [["privacy", "n.", "隱私", "Check the privacy settings on your account."], ["password", "n.", "密碼", "Never share your password with strangers."], ["download", "v.", "下載", "You can download the map before the trip."], ["online", "adj.", "線上的", "He is taking an online course in design."], ["publish", "v.", "出版；發布", "The school will publish the results on Monday."], ["rumor", "n.", "謠言", "Do not spread a rumor you cannot prove."], ["source", "n.", "來源", "Always check the source of the news."], ["advertisement", "n.", "廣告", "The advertisement attracted many customers."], ["audience", "n.", "觀眾", "The audience clapped for a long time."], ["comment", "n.", "評論", "She left a friendly comment under my photo."]]}, {"theme": "社會議題", "words": [["society", "n.", "社會", "Everyone has a role to play in society."], ["poverty", "n.", "貧窮", "Education can help people escape poverty."], ["equality", "n.", "平等", "They are fighting for gender equality."], ["volunteer", "n.", "志工", "I work as a volunteer at the animal shelter."], ["donate", "v.", "捐贈", "We donated old books to the library."], ["community", "n.", "社區", "The new park serves the whole community."], ["population", "n.", "人口", "The city has a population of two million."], ["violence", "n.", "暴力", "The film contains too much violence."], ["justice", "n.", "正義", "The family is still seeking justice."], ["issue", "n.", "議題", "Traffic safety is an important issue."]]}, {"theme": "法律與公民", "words": [["government", "n.", "政府", "The government announced a new policy."], ["election", "n.", "選舉", "The election will be held in November."], ["policy", "n.", "政策", "The library has a strict policy about noise."], ["regulation", "n.", "規定", "Drivers must follow safety regulations."], ["illegal", "adj.", "違法的", "It is illegal to park here."], ["citizen", "n.", "公民", "Every citizen has the right to vote."], ["crime", "n.", "犯罪", "The crime rate has fallen this year."], ["punish", "v.", "懲罰", "The law will punish drunk drivers."], ["freedom", "n.", "自由", "Freedom of speech is important."], ["responsibility", "n.", "責任", "Feeding the dog is your responsibility."]]}, {"theme": "經濟與金錢", "words": [["budget", "n.", "預算", "We need to plan a budget for the trip."], ["income", "n.", "收入", "His monthly income has increased."], ["expense", "n.", "支出", "Rent is our largest expense."], ["afford", "v.", "負擔得起", "I cannot afford a new phone right now."], ["discount", "n.", "折扣", "Students get a discount at the museum."], ["consumer", "n.", "消費者", "Consumers want safer products."], ["invest", "v.", "投資；投入", "She invests a lot of time in practice."], ["economy", "n.", "經濟", "Tourism is important to the local economy."], ["profit", "n.", "利潤", "The shop made a small profit this month."], ["debt", "n.", "債務", "It took him three years to pay off the debt."]]}, {"theme": "工作與職業", "words": [["career", "n.", "職涯", "She is considering a career in nursing."], ["employee", "n.", "員工", "The store has twelve employees."], ["interview", "n.", "面試", "I have a job interview on Thursday."], ["qualify", "v.", "具備資格", "Only adults qualify for this position."], ["salary", "n.", "薪水", "The job offers a good salary."], ["colleague", "n.", "同事", "My father had lunch with a colleague."], ["promote", "v.", "升遷；推廣", "He was promoted to manager last year."], ["profession", "n.", "專業職業", "Teaching is a respected profession."], ["skill", "n.", "技能", "Cooking is a useful skill."], ["resign", "v.", "辭職", "She decided to resign and start a business."]]}, {"theme": "旅行", "words": [["destination", "n.", "目的地", "Kyoto is a popular destination."], ["passport", "n.", "護照", "Do not forget to bring your passport."], ["reservation", "n.", "預訂", "We made a reservation for two nights."], ["luggage", "n.", "行李", "Please keep your luggage with you."], ["souvenir", "n.", "紀念品", "I bought a small souvenir for my friend."], ["delay", "n.", "延誤", "There was a two-hour delay at the airport."], ["itinerary", "n.", "行程表", "Our itinerary includes a visit to the castle."], ["abroad", "adv.", "在國外", "He hopes to study abroad someday."], ["explore", "v.", "探索", "We spent the afternoon exploring the old town."], ["accommodation", "n.", "住宿", "The price includes meals and accommodation."]]}, {"theme": "交通與城市", "words": [["transportation", "n.", "交通運輸", "Public transportation here is convenient."], ["commute", "v.", "通勤", "She commutes to Taipei by train."], ["passenger", "n.", "乘客", "The bus can carry forty passengers."], ["crowded", "adj.", "擁擠的", "The night market is crowded on weekends."], ["vehicle", "n.", "車輛", "No vehicles are allowed on this street."], ["pedestrian", "n.", "行人", "Drivers should stop for pedestrians."], ["route", "n.", "路線", "Which route is the fastest?"], ["suburb", "n.", "郊區", "They moved to a quiet suburb."], ["facility", "n.", "設施", "The gym is a new facility on campus."], ["construction", "n.", "建設工程", "The road is closed for construction."]]}, {"theme": "文化與節慶", "words": [["tradition", "n.", "傳統", "It is a family tradition to eat together."], ["festival", "n.", "節慶", "The lantern festival attracts many visitors."], ["ceremony", "n.", "典禮", "The opening ceremony starts at nine."], ["custom", "n.", "習俗", "Removing shoes indoors is a common custom."], ["ancestor", "n.", "祖先", "We honor our ancestors during the holiday."], ["religion", "n.", "宗教", "People should respect different religions."], ["heritage", "n.", "文化遺產", "The temple is part of our cultural heritage."], ["celebrate", "v.", "慶祝", "We will celebrate Grandma's birthday on Sunday."], ["diversity", "n.", "多樣性", "The city is proud of its diversity."], ["symbol", "n.", "象徵", "The dove is a symbol of peace."]]}, {"theme": "藝術與娛樂", "words": [["exhibition", "n.", "展覽", "The art exhibition runs until May."], ["performance", "n.", "表演", "Her piano performance was wonderful."], ["instrument", "n.", "樂器；儀器", "Can you play any musical instrument?"], ["imagination", "n.", "想像力", "Children often have a rich imagination."], ["sculpture", "n.", "雕塑", "A stone sculpture stands in the square."], ["novel", "n.", "小說", "I am reading a detective novel."], ["creative", "adj.", "有創意的", "He came up with a creative solution."], ["appreciate", "v.", "欣賞；感謝", "I learned to appreciate classical music."], ["rehearse", "v.", "排練", "The actors rehearse every evening."], ["masterpiece", "n.", "傑作", "The painting is considered a masterpiece."]]}, {"theme": "運動與比賽", "words": [["athlete", "n.", "運動員", "The athlete trains six days a week."], ["competition", "n.", "比賽；競爭", "She entered a speech competition."], ["champion", "n.", "冠軍", "Our team became the national champion."], ["opponent", "n.", "對手", "Never look down on your opponent."], ["referee", "n.", "裁判", "The referee stopped the game."], ["victory", "n.", "勝利", "The fans celebrated the victory all night."], ["defeat", "v.", "擊敗", "They defeated the strongest team."], ["endurance", "n.", "耐力", "A marathon requires great endurance."], ["participate", "v.", "參加", "Everyone is welcome to participate."], ["tournament", "n.", "錦標賽", "The tennis tournament lasts a week."]]}, {"theme": "科學研究", "words": [["experiment", "n.", "實驗", "The experiment produced a surprising result."], ["theory", "n.", "理論", "The theory still needs to be tested."], ["observe", "v.", "觀察", "We observed the stars through a telescope."], ["evidence", "n.", "證據", "There is no evidence to support the claim."], ["analyze", "v.", "分析", "Scientists analyze the data carefully."], ["discover", "v.", "發現", "She discovered a new way to solve it."], ["research", "n.", "研究", "His research focuses on ocean life."], ["universe", "n.", "宇宙", "The universe is larger than we can imagine."], ["gravity", "n.", "重力", "Gravity keeps our feet on the ground."], ["element", "n.", "元素；要素", "Oxygen is an element we cannot live without."]]}, {"theme": "思考與表達", "words": [["opinion", "n.", "意見", "In my opinion, the plan is too risky."], ["persuade", "v.", "說服", "I tried to persuade him to join us."], ["emphasize", "v.", "強調", "The teacher emphasized the importance of sleep."], ["describe", "v.", "描述", "Can you describe what you saw?"], ["suggest", "v.", "建議", "I suggest taking an earlier bus."], ["conclude", "v.", "下結論", "We concluded that the story was true."], ["assume", "v.", "假定", "Do not assume that everyone agrees."], ["logical", "adj.", "合邏輯的", "Her answer was clear and logical."], ["perspective", "n.", "觀點", "Try to see it from another perspective."], ["express", "v.", "表達", "It is hard to express my feelings in words."]]}, {"theme": "決定與行動", "words": [["decision", "n.", "決定", "Choosing a major is a big decision."], ["hesitate", "v.", "猶豫", "Do not hesitate to ask for help."], ["attempt", "v.", "嘗試", "He attempted to climb the mountain alone."], ["achieve", "v.", "達成", "You can achieve your goal with patience."], ["prepare", "v.", "準備", "We need to prepare for the exam."], ["postpone", "v.", "延期", "The match was postponed because of rain."], ["organize", "v.", "籌辦；整理", "She organized a charity sale."], ["manage", "v.", "管理；設法做到", "He managed to finish on time."], ["avoid", "v.", "避免", "Avoid using your phone while walking."], ["persist", "v.", "堅持", "If you persist, you will see results."]]}, {"theme": "變化與趨勢", "words": [["increase", "v.", "增加", "The price of eggs has increased."], ["decline", "v.", "下降", "The number of newborns continues to decline."], ["improve", "v.", "改善", "Reading daily will improve your writing."], ["expand", "v.", "擴大", "The company plans to expand overseas."], ["reduce", "v.", "減少", "We should reduce the use of plastic."], ["transform", "v.", "徹底改變", "The internet has transformed our lives."], ["gradual", "adj.", "逐漸的", "There has been a gradual change in the weather."], ["sudden", "adj.", "突然的", "The sudden noise woke the baby."], ["stable", "adj.", "穩定的", "His health is now stable."], ["trend", "n.", "趨勢", "Working from home is a growing trend."]]}, {"theme": "常考形容詞", "words": [["essential", "adj.", "必要的", "Sleep is essential for good health."], ["obvious", "adj.", "明顯的", "It was obvious that she was tired."], ["enormous", "adj.", "巨大的", "They live in an enormous house."], ["accurate", "adj.", "準確的", "The clock is not very accurate."], ["flexible", "adj.", "有彈性的", "Our schedule is flexible this week."], ["valuable", "adj.", "寶貴的", "Thank you for your valuable advice."], ["potential", "adj.", "潛在的", "We discussed the potential risks."], ["typical", "adj.", "典型的", "This is a typical Taiwanese breakfast."], ["temporary", "adj.", "暫時的", "He found a temporary job for the summer."], ["significant", "adj.", "顯著的；重要的", "The new rule made a significant difference."]]}, {"theme": "常考副詞與連接", "words": [["eventually", "adv.", "最終", "Eventually, the rain stopped."], ["frequently", "adv.", "經常", "She frequently visits the library."], ["nevertheless", "adv.", "儘管如此", "It was cold; nevertheless, we went hiking."], ["therefore", "adv.", "因此", "He missed the bus and therefore arrived late."], ["meanwhile", "adv.", "同時", "Dad cooked; meanwhile, I set the table."], ["otherwise", "adv.", "否則", "Leave now; otherwise, you will be late."], ["especially", "adv.", "尤其", "I love fruit, especially mangoes."], ["barely", "adv.", "幾乎不", "I could barely hear him."], ["moreover", "adv.", "此外", "The room is small; moreover, it is noisy."], ["apparently", "adv.", "看來", "Apparently, the shop has closed."]]}, {"theme": "日常生活", "words": [["household", "n.", "家庭", "Most households own a washing machine."], ["chore", "n.", "家務事", "Washing dishes is my least favorite chore."], ["appliance", "n.", "家電", "Turn off every appliance before you leave."], ["routine", "n.", "例行習慣", "My morning routine takes thirty minutes."], ["neighbor", "n.", "鄰居", "Our neighbor often brings us fruit."], ["convenient", "adj.", "方便的", "It is convenient to live near a station."], ["repair", "v.", "修理", "Can you repair my bicycle?"], ["borrow", "v.", "借入", "May I borrow your dictionary?"], ["furniture", "n.", "家具", "They bought some new furniture."], ["leisure", "n.", "休閒", "He paints in his leisure time."]]}, {"theme": "未來與成長", "words": [["opportunity", "n.", "機會", "This is a good opportunity to learn."], ["challenge", "n.", "挑戰", "Living alone is a new challenge."], ["confidence", "n.", "自信", "Practice gives you confidence."], ["independent", "adj.", "獨立的", "College helps students become independent."], ["mature", "adj.", "成熟的", "She is very mature for her age."], ["inspire", "v.", "啟發", "The story inspired me to keep going."], ["pursue", "v.", "追求", "He left home to pursue his dream."], ["overcome", "v.", "克服", "She overcame her fear of speaking."], ["determine", "v.", "決定", "Your effort will determine the result."], ["success", "n.", "成功", "Hard work is the key to success."]]}, {"theme": "地理與世界", "words": [["continent", "n.", "大陸；洲", "Asia is the largest continent."], ["border", "n.", "邊界", "The town is near the border between the two countries."], ["landscape", "n.", "風景", "The mountain landscape is breathtaking."], ["peninsula", "n.", "半島", "The southern peninsula has beautiful beaches."], ["volcano", "n.", "火山", "The volcano has been quiet for years."], ["territory", "n.", "領土", "The island is part of their territory."], ["global", "adj.", "全球的", "Climate change is a global problem."], ["local", "adj.", "當地的", "We tried some local food at the market."], ["region", "n.", "地區", "This region is famous for its tea."], ["international", "adj.", "國際的", "The city will host an international conference."]]}, {"theme": "時間與歷史", "words": [["century", "n.", "世紀", "The bridge was built a century ago."], ["decade", "n.", "十年", "Prices have doubled in the past decade."], ["ancient", "adj.", "古代的", "We visited an ancient castle."], ["modern", "adj.", "現代的", "The museum is a modern building."], ["previous", "adj.", "先前的", "I met him at my previous school."], ["period", "n.", "時期", "It was a difficult period for the family."], ["origin", "n.", "起源", "Scientists study the origin of life."], ["historical", "adj.", "歷史的", "The old street has great historical value."], ["revolution", "n.", "革命", "The revolution changed the whole country."], ["permanent", "adj.", "永久的", "The injury did no permanent harm."]]}];
+const KEY = 'daughter-vocab-v1';
+const PER = 10;
+const WORDS = DATA.flatMap((d, i) => d.words.map(w => ({w: w[0], p: w[1], z: w[2], e: w[3], day: i + 1})));
+const BY = new Map(WORDS.map(x => [x.w, x]));
+const DAYS = DATA.length;
+const $ = id => document.getElementById(id);
+
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'onclick') n.addEventListener('click', v);
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids);
+  return n;
+}
+
+// state = {days: {天: 最佳分數}, miss: [單字]}
+function clean(s) {
+  const out = {days: {}, miss: []};
+  if (!s || typeof s !== 'object') return out;
+  for (const [k, v] of Object.entries(s.days || {})) {
+    const d = Number(k), score = Number(v);
+    if (Number.isInteger(d) && d >= 1 && d <= DAYS && score >= 0 && score <= PER) out.days[d] = score;
+  }
+  if (Array.isArray(s.miss)) out.miss = [...new Set(s.miss.filter(w => BY.has(w)))];
+  return out;
+}
+function load() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return clean(null); } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { $('status').textContent = '這個環境無法儲存紀錄，關閉頁面後紀錄會消失。'; }
+}
+
+let state = load();
+let day = firstOpenDay();
+let tab = 'words';
+let quiz = null;
+
+function firstOpenDay() {
+  for (let d = 1; d <= DAYS; d++) if (state.days[d] === undefined) return d;
+  return DAYS;
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) { $('status').textContent = '這個瀏覽器無法播放發音。'; return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.rate = .9;
+  speechSynthesis.speak(u);
+}
+const sayBtn = (text, label) => el('button', {type: 'button', onclick: () => speak(text)}, label);
+
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function startQuiz(list, review) {
+  quiz = {review, i: 0, right: 0, picked: null, items: shuffle([...list]).map((x, n) => {
+    const en2zh = n % 2 === 0;
+    const others = shuffle(WORDS.filter(y => y.w !== x.w && y.z !== x.z && y.p === x.p)).slice(0, 3);
+    return {x, en2zh, opts: shuffle([x, ...others])};
+  })};
+  render();
+}
+
+function answer(opt) {
+  if (quiz.picked) return;
+  const {x} = quiz.items[quiz.i];
+  quiz.picked = opt;
+  if (opt.w === x.w) {
+    quiz.right++;
+    if (quiz.review) state.miss = state.miss.filter(w => w !== x.w);
+  } else if (!state.miss.includes(x.w)) {
+    state.miss.push(x.w);
+  }
+  save();
+  render();
+}
+
+function next() {
+  quiz.i++;
+  quiz.picked = null;
+  if (quiz.i === quiz.items.length && !quiz.review) {
+    state.days[day] = Math.max(quiz.right, state.days[day] || 0);
+    save();
+  }
+  render();
+}
+
+function quizView() {
+  if (quiz.i >= quiz.items.length) {
+    return [el('div', {class: 'card'},
+      el('div', {class: 'big'}, `答對 ${quiz.right} / ${quiz.items.length}`),
+      el('div', {class: 'muted'}, quiz.right === quiz.items.length ? '全部答對，太棒了！' : '答錯的字已放進錯題本。'),
+      el('button', {class: 'primary', type: 'button', onclick: () => { tab = quiz.review ? 'miss' : 'words'; if (!quiz.review && day < DAYS) day++; quiz = null; render(); }}, quiz.review ? '回錯題本' : (day < DAYS ? '前往下一天' : '回單字表')))];
+  }
+  const {x, en2zh, opts} = quiz.items[quiz.i];
+  const card = el('div', {class: 'card'},
+    el('div', {class: 'muted'}, `第 ${quiz.i + 1} 題，共 ${quiz.items.length} 題　${en2zh ? '選出中文意思' : '選出英文單字'}`),
+    el('div', {class: 'big'}, en2zh ? x.w : x.z));
+  if (en2zh) card.append(sayBtn(x.w, '▶ 聽發音'));
+  for (const o of opts) {
+    const b = el('button', {class: 'opt', type: 'button', onclick: () => answer(o)}, en2zh ? o.z : o.w);
+    if (quiz.picked) {
+      b.disabled = true;
+      if (o.w === x.w) b.classList.add('right');
+      else if (o === quiz.picked) b.classList.add('wrong');
+    }
+    card.append(b);
+  }
+  if (quiz.picked) card.append(
+    el('div', {class: 'muted'}, `${x.w}（${x.p}）${x.z}　${x.e}`),
+    el('button', {class: 'primary', type: 'button', onclick: next}, quiz.i === quiz.items.length - 1 ? '看結果' : '下一題'));
+  return [card];
+}
+
+function wordCard(x) {
+  return el('div', {class: 'card'},
+    el('div', {class: 'row'}, el('span', {class: 'word'}, x.w), sayBtn(x.w, '▶ 單字')),
+    el('div', {}, `（${x.p}）${x.z}`),
+    el('div', {class: 'row'}, el('span', {class: 'muted'}, x.e), sayBtn(x.e, '▶ 例句')));
+}
+
+function wordsView() {
+  const score = state.days[day];
+  return [
+    el('div', {class: 'muted'}, `主題：${DATA[day - 1].theme}` + (score === undefined ? '' : `　最佳成績 ${score} / ${PER}`)),
+    ...WORDS.filter(x => x.day === day).map(wordCard),
+    el('button', {class: 'primary', type: 'button', onclick: () => { tab = 'quiz'; startQuiz(WORDS.filter(x => x.day === day), false); }}, '開始今天的測驗')
+  ];
+}
+
+function missView() {
+  if (!state.miss.length) return [el('div', {class: 'card'}, '目前沒有錯題。')];
+  const list = state.miss.map(w => BY.get(w));
+  return [
+    el('button', {class: 'primary', type: 'button', onclick: () => { tab = 'quiz'; startQuiz(list.slice(0, 20), true); }}, `複習錯題（${Math.min(list.length, 20)} 題，答對就移除）`),
+    ...list.map(wordCard)
+  ];
+}
+
+function backupView() {
+  const box = el('textarea', {'aria-label': '備份碼', placeholder: '要還原紀錄時，把備份碼貼在這裡'});
+  return [el('div', {class: 'card'},
+    el('div', {}, '紀錄只存在這台裝置。要搬到另一台：在舊裝置按「產生備份碼」並複製，傳到新裝置後貼上，再按「還原紀錄」。'),
+    el('button', {type: 'button', onclick: () => { box.value = JSON.stringify(state); box.select(); if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => { $('status').textContent = '備份碼已複製。'; }, () => {}); }}, '產生備份碼'),
+    box,
+    el('button', {type: 'button', onclick: () => {
+      let data;
+      try { data = JSON.parse(box.value); } catch (e) { data = null; }
+      if (!data || typeof data.days !== 'object') { $('status').textContent = '備份碼格式不正確，沒有變更紀錄。'; return; }
+      if (!confirm('這台裝置目前的紀錄會被取代，確定嗎？')) return;
+      state = clean(data); save(); day = firstOpenDay(); render();
+      $('status').textContent = '紀錄已還原。';
+    }}, '還原紀錄'))];
+}
+
+function render() {
+  $('day').replaceChildren(...DATA.map((d, i) => el('option', {value: i + 1}, `第 ${i + 1} 天　${d.theme}${state.days[i + 1] === undefined ? '' : ' ✓'}`)));
+  $('day').value = day;
+  $('count').textContent = `完成 ${Object.keys(state.days).length} / ${DAYS} 天`;
+  $('missTab').textContent = `錯題本 ${state.miss.length || ''}`;
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  const views = {words: wordsView, miss: missView, backup: backupView,
+    quiz: () => quiz ? quizView() : [el('div', {class: 'card'}, el('div', {}, `第 ${day} 天測驗，共 ${PER} 題。`), el('button', {class: 'primary', type: 'button', onclick: () => startQuiz(WORDS.filter(x => x.day === day), false)}, '開始測驗'))]};
+  $('view').replaceChildren(...views[tab]());
+}
+
+$('day').addEventListener('change', e => { day = Number(e.target.value); quiz = null; $('status').textContent = ''; render(); });
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; if (tab !== 'quiz') quiz = null; $('status').textContent = ''; render(); }));
+render();
+</script>
+</body>
+</html>
